@@ -1,0 +1,55 @@
+name: Publish map
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Check all data feeds
+        type: boolean
+        default: true
+  schedule:
+    - cron: '15 0 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/cache/restore@v5
+        if: github.event_name != 'push'
+        with:
+          path: site/data
+          key: public-data-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: public-data-v1-
+      - name: Refresh public data
+        if: github.event_name == 'schedule' || inputs.refresh
+        run: python3 -B scripts/refresh.py
+      - name: Validate files
+        run: |
+          python3 -B scripts/check.py
+          node --check site/assets/map.js
+          node --check site/assets/process.js
+      - uses: actions/cache/save@v5
+        if: github.event_name == 'schedule' || inputs.refresh
+        with:
+          path: site/data
+          key: public-data-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment

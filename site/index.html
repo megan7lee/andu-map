@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>案讀｜台灣犯罪地圖</title>
+<link rel="stylesheet" href="assets/leaflet.css"><link rel="stylesheet" href="assets/map.css">
+<script defer src="assets/leaflet.js"></script><script defer src="assets/map.js"></script></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#075953"/><path d="m7 29 7-3 11 4 8-4M20 26c-2-2-8-8-8-13a8 8 0 1 1 16 0c0 5-6 11-8 13Z" stroke="white" stroke-width="2.4" fill="none" stroke-linejoin="round"/><circle cx="20" cy="13" r="3" fill="#fadc78"/></svg>案讀<span>台灣犯罪地圖</span></div>
+<nav><button disabled data-tab="crime">犯罪分布</button><button disabled data-tab="traffic">死亡車禍</button><button disabled data-tab="court">刑事裁判書</button><a class="guide" href="process.html">案件審理流程</a></nav>
+<button id="info"><i></i><span id="state">資料來源</span> ⓘ</button>
+</header>
+<main><div id="map" aria-label="台灣互動地圖"></div>
+<aside>
+<button id="sheet" aria-label="展開或收合清單">︿</button>
+<div id="filters">
+<section id="area">
+<div class="query"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="place" placeholder="地區或關鍵字，如割喉" maxlength="128" aria-label="地區或關鍵字" autocomplete="off"><button id="clear" title="清除搜尋">×</button><button class="go" id="doSearch">搜尋</button></div><div id="suggest"></div>
+<div class="fields"><select id="kind" aria-label="類別"></select><select id="year" aria-label="年份"></select><select id="quarter" aria-label="季度"></select></div>
+<div id="hints"></div>
+</section>
+<form id="law" hidden>
+<div class="query"><select id="field" aria-label="查詢欄位"><option value="title">案由</option><option value="kw">索引</option></select><input id="keyword" aria-label="裁判關鍵字" maxlength="128" placeholder="篩選收錄的裁判"><button class="go">搜尋</button></div>
+<div id="quick"></div><a class="official" href="https://judgment.judicial.gov.tw/FJUD/Default_AD.aspx" rel="noopener" target="_blank">至司法院查全台歷年裁判全文 ↗</a>
+<div class="fields"><select id="court" aria-label="審理法院"><option value="">全台法院</option></select><select id="order" aria-label="日期排序"><option value="new">新到舊</option><option value="old">舊到新</option></select><button type="button" id="resetLaw">重設</button></div>
+<details id="adv"><summary>裁判日期與案號</summary>
+<div class="fields"><input type="date" id="start" min="1950-01-01" aria-label="裁判起日">至<input type="date" id="end" min="1950-01-01" aria-label="裁判迄日"></div>
+<div class="fields"><input id="cy" placeholder="民國年" maxlength="3" inputmode="numeric"><input id="word" placeholder="字別，如訴" maxlength="16"><input id="num" placeholder="號次" maxlength="5" inputmode="numeric"></div></details>
+</form></div>
+<div id="summary" aria-live="polite"></div>
+<div id="rows"></div><div id="pager"></div>
+</aside>
+<div id="tools"><button id="home" title="回到全台" aria-label="回到全台">全台</button><button id="loc" title="定位到我的位置" aria-label="定位到我的位置">◎</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="縮小">−</button></div>
+<div id="legend"></div><div id="notice" role="status" hidden></div>
+</main>
+<dialog id="about"><button id="close" aria-label="關閉">×</button>
+<h2>資料範圍與更新</h2><div id="status"></div>
+<p>每天台灣時間 08:15 排程檢查來源，執行時間可能延遲。上方顯示各來源最後一次成功檢查時間。</p>
+<h3>犯罪分布</h3><p><a href="https://data.gov.tw/dataset/14200" target="_blank">警政署犯罪資料</a>涵蓋八類案件，按季發布初步統計。組織犯罪自 2018 年第 4 季起提供。毒品以查獲日期為準。顏色依當前篩選件數相對分級，件數未依人口調整，無法代表個人風險。未列鄉鎮的案件只計入縣市，位置不明者只計入全台。</p>
+<p>區界依<a href="https://data.gov.tw/dataset/7441" target="_blank">內政部鄉鎮市區界線</a>簡化，頭份鎮及員林鎮依現名統計。標籤代表行政區合計，位置為示意。</p>
+<h3>未成年</h3><p><a href="https://data.gov.tw/dataset/11959" target="_blank">內政部查獲少年嫌疑犯人數</a>涵蓋 12 歲以上未滿 18 歲，依查獲機關所在縣市統計，非居住地、案發地或被害人統計。各月人數合計可能重複計入同一人，署屬機關只計入全台。</p>
+<h3>案件新聞與關鍵字</h3><p>輸入事件詞，會比對 Google 新聞 RSS 的事件標籤及本頁收錄的裁判索引。年份、季度及縣市篩選只影響新聞。標題只用來辨識提及的地區，可能包含回顧或不同事件，並非案發件數。收錄部分 2011 年以來的新聞，每日補查最近一週。新聞不會自動配對人臉。</p>
+<h3>死亡車禍</h3><p>警政署 A1 事故為當場或 24 小時內死亡的事故。取當事者順位 1 且有可用座標的紀錄，座標與肇因研判供參考。「酒駕」只計主要肇因為酒醉（後）駕駛者。事故紀錄不等於犯罪成立。</p>
+<p><a href="https://data.gov.tw/dataset/167905" target="_blank">2023</a> · <a href="https://data.gov.tw/dataset/172969" target="_blank">2024</a> · <a href="https://data.gov.tw/dataset/177136" target="_blank">2025</a> · <a href="https://data.gov.tw/dataset/12818" target="_blank">當期 A1</a>　政府資料開放授權條款第 1 版</p>
+<h3>刑事裁判書</h3><p>完整檢索請至<a href="https://judgment.judicial.gov.tw/FJUD/Default_AD.aspx" target="_blank">司法院裁判書系統</a>。最高法院自 1950 年、高院及地院自 2000 年起，詳見<a href="https://judgment.judicial.gov.tw/readme.aspx" target="_blank">官方收錄範圍</a>。本站只索引最近 30 天與七項關鍵字的搜尋首頁，沒有完整全文庫。法院所在地不代表案發地。裁定、無罪判決及同案多份文書均可能列入。</p>
+<p>底圖 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>。瀏覽時會向圖磚服務請求所見區域。定位需瀏覽器許可，本站不儲存定位或搜尋紀錄。</p>
+</dialog>
+<noscript>請啟用 JavaScript 以瀏覽地圖。</noscript></body></html>
