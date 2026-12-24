@@ -30,7 +30,6 @@ jobs:
           persist-credentials: false
       - uses: actions/configure-pages@v5
       - uses: actions/cache/restore@v5
-        if: github.event_name != 'push'
         with:
           path: site/data
           key: public-data-v1-${{ github.run_id }}-${{ github.run_attempt }}
