@@ -10,6 +10,8 @@ const match=(s,q)=>q.split(/\s+/).every(w=>{
  // Support short location + incident searches with intervening district names.
  return word.length>=4&&text.includes(word.slice(0,2))&&text.includes(word.slice(2));
 });
+const views=[...$('views').children];
+for(const btn of views)btn.disabled=true;
 const savedKey='andu.saved.v1';
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(savedKey)||'{}')||{}}catch{}
@@ -25,9 +27,11 @@ function starButton(r){
  const on=Object.hasOwn(saved,r.id),label=(on?'取消關注':'加入關注')+'「'+r.title+'」';
  return '<button class="star" title="'+esc(label)+'" aria-label="'+esc(label)+'" data-star="'+r.id+'" aria-pressed="'+on+'">'+star+'</button>';
 }
+const elapsed=r=>Math.floor((Date.now()-Date.parse(r.date+'T00:00:00+08:00'))/86400000);
+const overdue=r=>r.state!=='final'&&elapsed(r)>30;
 function dateLabel(r){
- const days=Math.floor((Date.now()-Date.parse(r.date+'T00:00:00+08:00'))/86400000);
- const stale=r.state!=='final'&&days>=30;
+ const days=elapsed(r);
+ const stale=overdue(r);
  const age=days===0?'今天':days===1?'昨天':days>1?days+' 天前':'';
  return '<div class="date"><time>'+esc(r.date)+'</time><small class="'+(stale?'stale':'')+'">'+(stale?days+' 天無新進度':r.state==='final'&&days>90?'':age)+'</small></div>';
 }
@@ -72,7 +76,7 @@ function newsRow([date,city,tags,source,url,meta]){
 function render(){
  const q=$('q').value.trim(),isNews=view==='news',state=$('state').value;
  let list=isNews?index.filter(x=>match(x.slice(0,4).join(' '),q)&&(!$('linkage').value||($('linkage').value==='linked')===!!x[5]?.confirmed)):records.filter(r=>
-   (view!=='saved'||Object.hasOwn(saved,r.id))&&(!state||state===r.state)&&match([r.title,r.tags,r.stage,r.brief,...r.events.map(x=>x.slice(0,3).join(' '))].join(' '),q));
+   (view!=='saved'||Object.hasOwn(saved,r.id))&&(!state||state===r.state||(state==='stale'&&overdue(r)))&&match([r.title,r.tags,r.stage,r.brief,...r.events.map(x=>x.slice(0,3).join(' '))].join(' '),q));
  list.sort((a,b)=>(isNews?b[0].localeCompare(a[0]):b.date.localeCompare(a.date))*($('sort').value==='old'?-1:1));
  const nums={cases:records.length,news:index.length,saved:records.filter(r=>Object.hasOwn(saved,r.id)).length};
  for(const btn of $('views').children){btn.setAttribute('aria-pressed',view===btn.dataset.view);btn.querySelector('span').textContent=nums[btn.dataset.view]}
@@ -89,7 +93,7 @@ function render(){
 }
 function switchTo(next){
  view=next;limit=20;opened.clear();$('state').value='';$('sort').value='recent';
- if(hash())history.replaceState(null,'',location.pathname);
+ history.replaceState(null,'',location.pathname+(next==='cases'?'':'#'+next));
  render();
 }
 function route(){
@@ -143,6 +147,7 @@ async function load(){
  photos=Object.fromEntries(stories.map(s=>[s.id,s]));proof=verification;
  const keyword=new URLSearchParams(location.search).get('q');
  if(keyword)$('q').value=keyword.slice(0,120);
- render();route();
+ for(const btn of views)btn.disabled=false;
+ if(['news','saved'].includes(hash())||records.some(r=>r.id===hash()))route();else render();
 }
 load().catch(()=>{$('items').textContent='資料暫時無法載入，請稍後重新整理。'});

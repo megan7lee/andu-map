@@ -15,7 +15,7 @@
 </div></header>
 <main class="wrap">
 <section class="intro">
-<div><h1>案件追蹤</h1><p>按案件整理後續消息。展開任一列，查看歷次進度與原始來源。</p></div>
+<div><h1>案件追蹤</h1><p>展開案件，查看歷次進度與原始來源。</p></div>
 <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>
 <input type="search" id="q" aria-label="搜尋案件與新聞" placeholder="搜尋地區、案名或關鍵字，如高雄夫妻" maxlength="120"></div>
 </section>
@@ -23,7 +23,7 @@
 <div id="views"><button data-view="cases" aria-pressed="true">追蹤案件 <span></span></button><button data-view="news">最新新聞 <span></span></button><button data-view="saved">我的關注 <span></span></button></div>
 <div class="filters">
 <select id="linkage" hidden aria-label="新聞關聯"><option value="">全部新聞</option><option value="linked">已對應案件</option><option value="review">進度待核對</option></select>
-<select id="state" aria-label="篩選審理狀態"><option value="">全部進度</option><option value="open">審理中</option><option value="check">後續待確認</option><option value="final">已確定</option></select>
+<select id="state" aria-label="篩選審理狀態"><option value="">全部進度</option><option value="open">審理中</option><option value="stale">逾 30 天無新進度</option><option value="check">後續待確認</option><option value="final">已確定</option></select>
 <select id="sort" aria-label="排序方式"><option value="recent">最新消息優先</option><option value="old">最久未更新</option></select>
 </div>
 </div>
@@ -36,7 +36,7 @@
 <p id="hint" role="status"></p>
 <details class="about"><summary>資料多久更新一次？如何判讀案件進度？</summary>
 <p>新聞索引每天台灣時間 08:15 排程查詢近期及歷史報導。資料涵蓋部分新聞，篇數不代表案件數。自動整理的新聞保留事件標籤、日期、媒體與連結。</p>
-<p>追蹤案件逐案整理。日期採已確認的法律事件或消息發布日，展開可核對來源。新報導與舊案的關聯必須核實，未核實前不改寫進度。長期沒有新消息不代表已結案。偵查、起訴或羈押均不代表有罪。</p>
+<p>追蹤案件逐案整理。日期採已確認的法律事件或消息發布日，展開可核對來源。新報導與舊案的關聯必須核實，未核實前不改寫進度。「逾 30 天無新進度」只列尚未確認終局結果、且距最後一筆紀錄超過 30 天的案件。沒有新消息不代表已結案。偵查、起訴或羈押均不代表有罪。</p>
 <p>「我的關注」只在此瀏覽器記住書籤，不會傳送通知。可按書籤取消關注。<a href="process.html">了解刑事案件審理流程</a></p>
 </details>
 </main>

@@ -18,6 +18,14 @@ def main():
     seed=baseline('verification.json')
     if seed['checked']>u.read('verification.json',{}).get('checked',''):
         u.save('verification.json',seed)
+    recent=baseline('recent.json')
+    if recent['time']>u.read('recent.json').get('time',''):
+        u.save('recent.json',recent)
+    topics=u.read('decisions.json')
+    for term,results in baseline('decisions.json').items():
+        if results['time']>topics.get(term,{}).get('time',''):
+            topics[term]=results
+    u.save('decisions.json',topics)
     status=u.read('status.json')
     for key,item in baseline('status.json').items():
         if item['try']>status.get(key,{}).get('try',0):
