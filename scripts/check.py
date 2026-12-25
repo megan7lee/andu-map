@@ -54,4 +54,21 @@ for c in cases:
         assert u.scheme=='https' and u.hostname in {'www.cna.com.tw','news.pts.org.tw','www.taisounds.com','judgment.judicial.gov.tw','www.judicial.gov.tw'}
 for r in read('data/headlines.json')['items']:
     if len(r)>5:assert r[5].keys()<={'reported','case'} and (not r[5].get('case') or r[5]['case'] in case_ids)
+import tracking,social
+db=read('data/registry.json')
+snap=read('data/chains.json')
+assert snap==tracking.snapshot(db)
+assert snap['items'] and all(tracking.VALID.fullmatch(code) for code in db['seeds'])
+seen=set()
+for g in snap['items']:
+    assert g['id'] not in seen and (g['id'] in case_ids or re.fullmatch('doc-[0-9a-f]{16}',g['id']))
+    seen.add(g['id'])
+    assert g['codes'] and all(tracking.valid(c) for c in g['codes'])
+    assert all(url.startswith('https://www.judicial.gov.tw/tw/cp-') for _,url in g['press'])
+    if g['state']=='final':
+        assert g['outcome']=='上訴駁回' and g['codes'][-1].startswith('TPSM,')
+for row in read('data/social.json')['items']:
+    assert social.allowed(row[3],row[4])
+    assert len(row)==6 and row[5].keys()<={'case','reported'}
+    assert row[2] and all(t in social.TOPICS for t in row[2].split(' · '))
 print('Site data and paths OK')

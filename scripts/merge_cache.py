@@ -1,6 +1,7 @@
 """Combine baseline and restored updates so that neither seeds nor past checks regress."""
 import json
-import subprocess
+import subprocess,os
+from urllib.request import urlopen
 import feeds
 import update as u
 
@@ -26,6 +27,20 @@ def main():
         if results['time']>topics.get(term,{}).get('time',''):
             topics[term]=results
     u.save('decisions.json',topics)
+    import tracking
+    db=tracking.merge(u.read('registry.json',tracking.empty()),baseline('registry.json'))
+    if os.environ.get('GITHUB_ACTIONS')=='true':
+        # Cold or evicted cache: retain previously published progress and queue cursors.
+        try:
+            with urlopen('https://megan7lee.github.io/andu-map/data/registry.json',timeout=15) as response:
+                previous=json.loads(response.read(60000000))
+            if previous.get('checked','')>db.get('checked',''):
+                db=tracking.merge(previous,db)
+        except Exception as e:
+            print('Previous registry unavailable, using cache and baseline:',type(e).__name__)
+    tracking.save(db)
+    if not u.read('social.json',{}).get('sources'):
+        u.save('social.json',baseline('social.json'))
     status=u.read('status.json')
     for key,item in baseline('status.json').items():
         if item['try']>status.get(key,{}).get('try',0):

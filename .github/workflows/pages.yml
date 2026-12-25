@@ -20,7 +20,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -38,10 +38,17 @@ jobs:
         run: python3 -B scripts/merge_cache.py
       - name: Refresh public data
         if: github.event_name == 'schedule' || inputs.refresh
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          FACEBOOK_PAGE_TOKENS: ${{ secrets.FACEBOOK_PAGE_TOKENS }}
         run: python3 -B scripts/refresh.py
       - name: Validate files
         run: |
+          python3 -B scripts/test_tracking.py
           python3 -B scripts/check.py
+          node --check site/assets/chains.js
+          node --check site/assets/visits.js
+          node --check site/assets/icons.js
           node --check site/assets/cases.js
           node --check site/assets/map.js
           node --check site/assets/reports.js

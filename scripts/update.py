@@ -101,6 +101,12 @@ def refresh_youth():
     old.update(new)
     save('youth.json',dict(months=old,checked=judicial.stamp()))
 def task(name):
+    if name=='tracking':
+        import tracking
+        tracking.refresh()
+    if name=='social':
+        import social
+        social.refresh()
     if name=='photos':
         import photos
         photos.refresh()

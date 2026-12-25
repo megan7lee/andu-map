@@ -11,7 +11,18 @@ if(location.protocol==='file:'){
 }else init().catch(e=>{console.error(e);notice('地圖載入失敗，請重新整理或重新啟動案讀。',60000)});
 async function init(){
 let [geo,crime,traffic,courts,recent,status,youth,news,decisions]=await Promise.all(['assets/towns.json','data/crime.json','data/traffic.json','assets/courts.json','data/recent.json','data/status.json','data/youth.json','data/headlines.json','data/decisions.json'].map(fetchJSON));
-const tracked=await fetchJSON('assets/cases.json').catch(()=>[]);
+const [features,chains]=await Promise.all([fetchJSON('assets/cases.json').catch(()=>[]),fetchJSON('data/chains.json').catch(()=>({items:[]}))]);
+const tracked=connectCases(features,chains,courts,{});
+const linkedDocs=new Map();
+for(const g of chains.items){
+ for(const code of g.codes){
+  const [prefix,year,word,no,d]=code.split(',');
+  const link='https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id='+encodeURIComponent(code);
+  const name=courts[prefix.slice(0,3)]+' '+year+' 年度 '+word+' 字第 '+no+' 號刑事判決';
+  const date=String(+d.slice(0,4)-1911)+'.'+d.slice(4,6)+'.'+d.slice(6);
+  linkedDocs.set(link,{link,name,date,title:g.title,tags:[],caseId:g.id});
+ }
+}
 const towns=geo.map(f=>f.properties.name),cities=[...new Set(towns.map(t=>t.slice(0,3)))],allNames=cities.concat(towns);
 const at=Object.fromEntries(geo.map(f=>[f.properties.name,f.properties.pt]));
 const centers={'臺北市':[25.06,121.54],'新北市':[24.94,121.59],'基隆市':[25.13,121.74],'桃園市':[24.94,121.21],'新竹縣':[24.68,121.17],'新竹市':[24.8,120.96],'宜蘭縣':[24.65,121.69],'苗栗縣':[24.51,120.91],'臺中市':[24.22,120.86],'彰化縣':[23.99,120.46],'南投縣':[23.85,120.98],'雲林縣':[23.69,120.41],'嘉義市':[23.48,120.45],'嘉義縣':[23.45,120.62],'臺南市':[23.15,120.3],'高雄市':[22.82,120.48],'屏東縣':[22.47,120.58],'臺東縣':[22.95,121.16],'花蓮縣':[23.72,121.43],'澎湖縣':[23.57,119.58],'金門縣':[24.45,118.36],'連江縣':[26.16,119.94]};
@@ -307,24 +318,24 @@ $('hints').onclick=e=>{
  else{$('kind').value=h==='性侵'?'4':'2';render()}
 };
 function lawResults(r,params,isRecent=false){
- if(isRecent)r=lookup({},1);lawPage=r;lawParams=params;
+ if(isRecent){params={};r=lookup(params,1)}lawPage=r;lawParams=params;
  let desc=[courts[params.court]||'全台',params.title||params.kw||params.main||'刑事',params.year||'',params.word||'',params.num||''].filter(Boolean).join(' · ');
  let interval=(params.start||params.end)?(params.start||'最早')+' 至 '+(params.end||'今日'):'不限日期';
  sum(isRecent?'刑事裁判 · 收錄索引':desc,r.total,esc(interval)+' · '+'僅收錄部分公開裁判'+'<br>含判決與裁定，同案可能有多份文書。');
  $('rows').innerHTML=r.items.map(i=>{
   let t='<div class="lawline"><b>'+esc(i.title||'未列案由')+'</b><small>民國 '+esc(i.date)+'</small></div><div>'+esc(i.name)+(i.link?' ↗':' · 未提供全文')+'</div>';
-  const guide='<a class="stepLink" href="process.html?doc='+encodeURIComponent(i.name)+'">案件審理流程 →</a>';
+  const guide=i.caseId?'<a class="stepLink" href="./#'+esc(i.caseId)+'">查看本案歷審進度</a>':'<a class="stepLink" href="process.html?doc='+encodeURIComponent(i.name)+'">案件審理流程 →</a>';
   return i.link?'<a class="lawcard" target="_blank" rel="noopener noreferrer" href="'+esc(i.link)+'">'+t+'</a>'+guide:'<div class="lawcard">'+t+'</div>'+guide
  }).join('')||'<div class="pad">本站索引無相符文書。請點選上方司法院連結查詢完整資料。</div>';
  $('rows').scrollTop=0;pages(r.page,r.pages)
 }
 function lookup(p,num){
- const all=new Map();
+ const all=new Map(linkedDocs);
  for(const [tag,set] of Object.entries({'':recent,...decisions})){
   for(const it of set.items){
    const k=it.link||it.name+it.date;
-   if(!all.has(k))all.set(k,{...it,tags:[]});
-   all.get(k).tags.push(tag)
+   const prior=all.get(k);
+   all.set(k,{...it,caseId:prior?.caseId,tags:[...(prior?.tags||[]),tag]})
   }
  }
  const normalize=t=>String(t||'').replaceAll('台','臺').replace(/\s/g,'');
@@ -358,12 +369,12 @@ function tab(m){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function state(){
- let keys=['crime','traffic','court','news','youth','archive','photos','watch'];
+ let keys=['crime','traffic','court','news','youth','archive','photos','watch','social','tracking'];
  const a=news.archive;
  $('archive-info').textContent=' 目前共 '+fmt(news.items.length)+' 篇。'+(a?'最近補查 '+a.year+' 年的'+a.region.split(' OR ').join('、')+'。':'');
  const bad=keys.some(k=>!status[k]?.ok||status[k].error);
  $('state').textContent=bad?'查核狀態':'來源與更新';$('info').querySelector('i').style.background=bad?'#e07834':'#18a478';
- $('status').innerHTML=keys.map((k,i)=>'<div class="meta"><span>'+['警政署犯罪','A1 死亡車禍','司法院首頁','近期新聞','未成年統計','歷年新聞','照片來源','案件後續報導'][i]+'</span><small>'+(status[k]?.error?'更新失敗 · ':'')+esc(status[k]?.ok||'等待更新')+'</small></div>').join('')
+ $('status').innerHTML=keys.map((k,i)=>'<div class="meta"><span>'+['警政署犯罪','A1 死亡車禍','司法院首頁','近期新聞','未成年統計','歷年新聞','照片來源','案件後續報導','社群公開索引','法院歷審索引'][i]+'</span><small>'+(status[k]?.error?'更新失敗 · ':'')+esc(status[k]?.ok||'等待更新')+'</small></div>').join('')
 }
 $('info').onclick=()=>$('about').showModal();$('close').onclick=()=>$('about').close();
 let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{map.invalidateSize();area?fit(area):full();paint()},160)});
