@@ -65,6 +65,48 @@ class Tracking(unittest.TestCase):
         self.assertEqual(row[2],'酒駕')
         self.assertNotIn('測試內容',str(row))
         self.assertIsNone(social.public_row('電影高雄市警方查獲酒駕',t.judicial.now().date(),'Facebook',url))
+    def test_locations(self):
+        self.assertEqual(social.place('鳳山區警方'),'高雄市')
+        self.assertEqual(social.place('中正區警方'),'')
+        self.assertEqual(social.place('新竹地檢署'),'')
+        self.assertEqual(social.place('高雄市與臺中市'),'')
+        self.assertIsNone(social.place('海外'))
+    def test_public_permissions(self):
+        with patch.dict(social.os.environ,{'THREADS_ACCESS_TOKEN':'test'},clear=True):
+            status={}
+            self.assertEqual(list(social.direct('Threads',status)),[])
+            self.assertEqual(status['api'],'review')
+            social.os.environ['THREADS_PUBLIC_SEARCH_APPROVED']='true'
+            jobs=list(social.queries('Threads',100))
+            self.assertTrue(all(j[1].startswith('https://graph.threads.com/') and j[2]['search_type']=='RECENT' and j[2]['since']==100 for j in jobs))
+            self.assertEqual({j[2]['q'] for j in jobs},set(social.TOPICS))
+        with patch.dict(social.os.environ,{'FACEBOOK_PAGE_TOKENS':'{"11":"page"}','FACEBOOK_PUBLIC_CONTENT_TOKEN':'test','FACEBOOK_PUBLIC_PAGE_IDS':'11,22'},clear=True):
+            jobs=list(social.queries('Facebook',100))
+            self.assertEqual([j[0] for j in jobs],['page','test'])
+            self.assertTrue(all(j[1].startswith('https://graph.facebook.com/') and j[1].endswith('/posts') for j in jobs))
+    def test_pagination_and_no_token_leak(self):
+        from io import BytesIO
+        import json
+        item={'permalink':'https://www.threads.com/@test/post/X?utm_id=test','text':'鳳山區警方查獲酒駕','timestamp':t.judicial.now().isoformat()}
+        pages=[{'data':[], 'paging':{'next':'https://example.com/','cursors':{'after':'two'}}},{'data':[item]}]
+        with patch.object(social,'build_opener') as client,patch.object(social.time,'sleep'):
+            endpoint=client.return_value.open
+            endpoint.side_effect=[BytesIO(json.dumps(p).encode()) for p in pages]
+            got=list(social.api_rows('Threads','credential',social.THREADS_SEARCH,{},social.time.monotonic()+20))
+            self.assertEqual(got[0][4],'https://www.threads.com/@test/post/X')
+            self.assertEqual(got[0][1],'高雄市')
+            for call in endpoint.call_args_list:
+                url=call.args[0].full_url
+                self.assertTrue(url.startswith(social.THREADS_SEARCH))
+                self.assertNotIn('credential',url)
+            self.assertIn('after=two',url)
+    def test_rolling_cache(self):
+        import datetime
+        now=t.judicial.now().date()
+        def index(age):
+            return [str(now-datetime.timedelta(days=age)),'','詐騙','Threads','https://www.threads.com/@test/post/X'+str(age),{}]
+        combined=social.merge({'items':[index(0),index(30)]},{'items':[index(0),index(29)]})
+        self.assertEqual(combined['items'],[index(0),index(29)])
     def test_external_key(self):
         self.assertEqual(t.jid(t.link(self.c)),self.c)
         self.assertFalse(t.jid('https://example.org/?id=invalid'))

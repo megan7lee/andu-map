@@ -50,8 +50,8 @@
      item.id = r.id;
      const copy = make('div',null,'copy');
      const source = make('div',null,'source');
-     source.append(link(r.url, r.publisher+'報導'));
-     copy.append(make('span',r.year+' 年 · '+r.stage,'year'),make('h2',r.title),make('strong',r.name),make('p',r.text),source,credit(r,false));
+     source.append(link('./#'+(r.caseId||r.id),'查看案件進度'),'　',link(r.url, r.publisher+'報導'));
+     copy.append(make('span',r.year+' 年 · '+r.stage,'year'),make('h2',r.name+(r.title.startsWith('涉')?'':'｜')+r.title),make('p',r.text),source,credit(r,false));
      item.append(picture(r),copy);
      gallery.append(item);
      return item;
@@ -94,8 +94,8 @@
    const head = make('div',null,'feature-head');
    head.append(link('reports.html','公眾人物專題 · '+(query?'符合 ':'全部 ')+list.length+' 則'),make('span','資料照與地點無關'));
    const copy = make('div',null,'feature-copy');
-   const name = link('reports.html#'+r.id,r.title);
-   copy.append(name,make('div',r.name+' · '+r.year+' '+r.stage),credit(r,true));
+   const name = link('./#'+(r.caseId||r.id),r.name+(r.title.startsWith('涉')?'':'｜')+r.title);
+   copy.append(name,make('div',r.year+' · '+r.stage),credit(r,true));
    byId('feature-item').replaceChildren(head,picture(r),copy);
    byId('feature-position').textContent = (index+1)+' / '+list.length;
    byId('prev-feature').parentElement.hidden=list.length===1;
@@ -108,9 +108,15 @@
    return res.json();
  };
  async function load() {
-   const [stories,proof] = await Promise.all([json('assets/stories.json'),json('data/verification.json').catch(()=>({}))]);
+   const [stories,proof,cases,db,courts] = await Promise.all([json('assets/stories.json'),json('data/verification.json').catch(()=>({})),json('assets/cases.json'),json('data/chains.json').catch(()=>null),json('assets/courts.json').catch(()=>({}))]);
+   const progress=new Map((db?connectCases(cases,db,courts,{}):cases).map(c=>[c.id,c]));
    const age = Date.now()-Date.parse(proof.checked?.replace(' ','T')+':00+08:00');
-   rows = stories.map(r=>({...r,ok:age<7*86400000 && proof.versions?.[r.id]===r.sha1}));
+   rows = stories.flatMap(r=>{
+     const c=progress.get(r.caseId||r.id);
+     if(!c?.events.length||c.photo!==r.id)return [];
+     const stage=c.stage+(c.state==='open'?'，尚未定讞':c.state==='check'?'，後續待確認':'');
+     return [{...r,stage,ok:age<7*86400000 && proof.versions?.[r.id]===r.sha1}];
+   });
    if (gallery) showGallery(rows,proof.checked);
    else choose();
  }

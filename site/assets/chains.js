@@ -58,20 +58,20 @@ window.connectCases=(manual,db,courts,saved)=>{
  for(const r of manual)r.hasNews=true;
  return [...built.values()];
 };
-window.trialFlow=r=>{
+// One ordered list drives both the graphic and its supporting sources.
+window.trialSteps=r=>{
  const steps=[];
- const seen=new Set();
- const icons={'案發':'search','偵查':'search','起訴':'paper','撤銷發回':'back','更一審':'back','更審':'back','判決確定':'done','執行':'done','保護管束':'done','上訴中':'appeal','最高法院':'law','三審':'law','二審':'appeal'};
- for(const [day,stage,text] of r.events){
-   if(stage==='法院新聞稿'||stage==='延押消息')continue;
-   let label=stage;
-   if(stage==='最高法院'&&text.includes('發回更審'))label='撤銷發回';
-   const key=day+label;
-   if(seen.has(key)||steps.at(-1)?.label===label)continue;
-   seen.add(key);
-   steps.push({label,day,icon:icons[label]||'court'});
+ const icons={'案發':'search','偵查':'search','起訴':'paper','撤銷發回':'back','更一審':'back','更審':'back','判決確定':'done','執行':'done','保護管束':'done','上訴中':'appeal','最高法院':'law','三審':'law','二審':'appeal','法院新聞稿':'paper','延押消息':'paper'};
+ for(const [day,stage,text,url] of [...r.events].sort((a,b)=>a[0].localeCompare(b[0]))){
+   const label=stage==='最高法院'&&text.includes('發回更審')?'撤銷發回':stage;
+   let step=steps.find(item=>item.day===day&&item.label===label);
+   if(!step){
+     step={label,day,icon:icons[label]||(/上訴/.test(label)?'appeal':/辯論終結|判決/.test(label)?'law':'court'),sources:[]};
+     steps.push(step);
+   }
+   if(!step.sources.some(x=>x.url===url))step.sources.push({text,url});
  }
- if(r.state==='check'&&r.stage!=='撤銷發回')steps.push({label:'後續待確認',day:'',icon:'wait'});
- if(r.state==='final'&&!steps.some(x=>x.label.includes('確定')))steps.push({label:r.stage,day:'',icon:'done'});
- return '<div class="trial" aria-label="個案進度圖">'+steps.map(s=>'<div><i>'+stepIcon(s.icon)+'</i><b>'+esc(s.label)+'</b><time>'+esc(s.day)+'</time></div>').join('')+'</div>';
+ if(r.state==='check'&&r.stage!=='撤銷發回')steps.push({label:'後續待確認',day:'',icon:'wait',sources:[],note:'目前尚無可確認的下一筆進度。'});
+ if(r.state==='final'&&!steps.some(x=>x.label.includes('確定')))steps.push({label:r.stage,day:'',icon:'done',sources:[],note:r.brief});
+ return steps;
 };

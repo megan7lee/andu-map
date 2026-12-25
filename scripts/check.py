@@ -43,6 +43,10 @@ from urllib.parse import urlsplit
 cases=read('assets/cases.json')
 case_ids={c['id'] for c in cases}
 assert len(case_ids)==len(cases) and cases
+for story in stories:
+    case=next(c for c in cases if c['id']==story.get('caseId',story['id']))
+    assert case.get('photo')==story['id'] and story['name'] in case['title']
+    assert case['events'] and any(event[3]==story['url'] for event in case['events'])
 for c in cases:
     assert re.fullmatch('[a-z][a-z0-9-]+',c['id'])
     assert c['state'] in ['final','open','check']

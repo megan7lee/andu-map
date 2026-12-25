@@ -20,18 +20,36 @@ let which=params.get('type')==='youth'?1:0;
 const doc=params.get('doc');
 if(doc){el('context').hidden=false;el('context').textContent='所選文書　'+doc.slice(0,130)+'。下方是通用流程，不代表本案進度。'}
 el('back').onclick=()=>{if(document.referrer.startsWith(location.origin+'/'))history.back();else location.href='map.html'};
-function show(i){
- let list=paths[which],s=list[i];
- el('regular').setAttribute('aria-pressed',which===0);el('teen').setAttribute('aria-pressed',which===1);
+function show(){
+ const list=paths[which];
+ el('regular').setAttribute('aria-pressed',which===0);
+ el('teen').setAttribute('aria-pressed',which===1);
  const icons=which?['search','branch','court','law','done']:['search','paper','list','court','law','appeal','done'];
- el('steps').innerHTML=list.map((x,k)=>'<button aria-pressed="'+(k===i)+'" class="'+(k<i?'past':'')+'"><span>'+stepIcon(icons[k])+'</span>'+x[0]+'</button>').join('');
- el('routes').innerHTML=which?'<span>調查後可不付審理，或依法移送檢察官</span>':'<span>不起訴或緩起訴可在偵查後分流</span><span>發回更審會回到指定法院重新審理</span>';
- [...el('steps').children].forEach((b,k)=>b.onclick=()=>show(k));
- const rail=el('steps'),current=rail.children[i];
- if(rail.scrollWidth>rail.clientWidth)rail.scrollLeft+=current.getBoundingClientRect().left-rail.getBoundingClientRect().left+(current.offsetWidth-rail.clientWidth)/2;
- el('card').innerHTML='<small>階段 '+(i+1)+' ／ '+list.length+'　'+s[1]+'</small><h2>'+s[0]+'</h2><p>'+s[2]+'</p><div class="note">'+s[3]+'</div><h3>'+(s[4].length?'可能的下一步':'流程結束')+'</h3>';
- for(let [next,text,kind] of s[4].length?s[4]:[[0,'回到第一步']]){
-  let b=document.createElement('button');b.textContent=text+' →';b.onclick=()=>{which=kind??which;show(next)};el('card').appendChild(b)
- }
+ el('steps').innerHTML=list.map(([name,who,description,note,choices],i)=>{
+   const links=choices.length?choices:[[0,'回到第一步']];
+   const routes=links.map(([to,label,kind=which])=>'<button data-flow="'+kind+'" data-to="'+to+'">'+label+' '+(kind!==which?'↗':to>i?'↓':'↑')+'</button>').join('');
+   return '<li tabindex="-1" aria-labelledby="step-'+i+'"><i>'+stepIcon(icons[i])+'</i>'+
+    '<div class="label"><small>階段 '+String(i+1).padStart(2,'0')+'</small><h2 id="step-'+i+'">'+name+'</h2><span>'+who+'</span></div>'+
+    '<div class="detail"><p>'+description+'</p><p class="note">'+note+'</p><div class="routes" aria-label="可能的下一步">'+routes+'</div></div></li>';
+ }).join('');
 }
-el('teen').onclick=()=>{which=1;show(0)};el('regular').onclick=()=>{which=0;show(0)};show(0);
+function change(kind){
+ which=kind;
+ const url=new URL(location.href);
+ if(which)url.searchParams.set('type','youth');
+ else url.searchParams.delete('type');
+ history.replaceState(null,'',url);
+ show();
+}
+el('steps').onclick=event=>{
+ const target=event.target.closest('button[data-to]');
+ if(!target)return;
+ const {flow,to}=target.dataset;
+ if(+flow!==which)change(+flow);
+ const next=el('steps').children[+to];
+ next.focus({preventScroll:true});
+ next.scrollIntoView({block:'start'});
+};
+el('teen').onclick=()=>change(1);
+el('regular').onclick=()=>change(0);
+show();

@@ -1,5 +1,30 @@
 [
   {
+    "id": "case-11",
+    "caseId": "privacy",
+    "name": "王大陸",
+    "title": "涉違法查詢個資案",
+    "year": "2026",
+    "stage": "二審待宣判，尚未定讞",
+    "text": "新北地院一審就討債查個資部分判王大陸有期徒刑 6 個月，可易科罰金，另一部分無罪。檢方及王大陸等人上訴。高院於 2026 年 12 月 23 日辯論終結。",
+    "url": "https://www.cna.com.tw/news/asoc/202612230159.aspx",
+    "publisher": "中央社",
+    "caption": "2016 年桃園機場資料照，與案件無關",
+    "credit": "王愛粉",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/TaLu.jpg/960px-TaLu.jpg",
+    "file": "File:TaLu.jpg",
+    "commons": "https://commons.wikimedia.org/wiki/File:TaLu.jpg",
+    "sha1": "c0ab5d352ff1c929c1790f0f0fecc4c6063f9549",
+    "licenseType": "CC BY-SA 4.0",
+    "keywords": [
+      "藝人",
+      "個資法",
+      "討債"
+    ]
+  },
+  {
     "id": "case-10",
     "name": "黃子佼",
     "title": "持有兒少性影像案",

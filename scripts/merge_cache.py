@@ -39,8 +39,8 @@ def main():
         except Exception as e:
             print('Previous registry unavailable, using cache and baseline:',type(e).__name__)
     tracking.save(db)
-    if not u.read('social.json',{}).get('sources'):
-        u.save('social.json',baseline('social.json'))
+    import social
+    u.save('social.json',social.merge(baseline('social.json'),u.read('social.json',{})))
     status=u.read('status.json')
     for key,item in baseline('status.json').items():
         if item['try']>status.get(key,{}).get('try',0):

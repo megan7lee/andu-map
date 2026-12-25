@@ -11,12 +11,16 @@
 - 每日增量查詢司法院刑事裁判及各法院新聞稿。初始資料是 2000 至 2026 年四組案由各年首批公開紀錄，並含後續查得的歷審關聯。排程按年份和頁次輪查不限案由的刑事文書，另查較早的最高法院資料。並未完整涵蓋全台案件。
 - 法院代碼、刑事類別、年度、字別、號次均相符才歸入同一案號。跨院串接僅使用司法院歷審清單。法院新聞稿依發布機關和明載案號對應。案數是依目前連結分組的索引數，不等於犯罪發生數。
 - 每天依序查有案號的專題及其他待查案件。控制請求速率並輪替，無法保證每天查完每一案。主文明確為上訴駁回且符合最高法院刑事上訴判決等條件時，才顯示該上訴範圍確定。發回、部分結果或未查得後續的案件保留待追蹤。上次成功的索引保存於 Pages 和 Actions 快取。
-- Threads 和 Facebook 採 Google 新聞公開索引，僅留近 30 天符合條件的貼文線索，不儲存帳號、貼文、照片或留言。日期為索引提供的發布日，貼文可能重複、不實或已下架。
+- Threads 和 Facebook 採 Google 新聞公開索引，僅留近 30 天符合條件的貼文線索，不另存帳號欄位、貼文原文、照片或留言。日期為索引提供的發布日，貼文可能重複、不實或已下架。
 - 全站計數由獨立的 Sites 計數服務寫入 D1。每天一列，只計網頁載入，不識別個人。統計從啟用時開始，包含重整及測試流量，可能受阻擋、機器人或重複請求影響。
 
 ## 可選的 Meta 官方 API
 
-沒有密鑰時仍會定時整理 Google 新聞已收錄的兩個平台公開貼文。若已取得 Meta 授權，可於 GitHub Actions 的 repository secrets 加入 THREADS_ACCESS_TOKEN（具關鍵字搜尋權限的使用者權杖）及 FACEBOOK_PAGE_TOKENS（以數字粉絲頁 ID 為鍵、該頁讀取權杖為值的 JSON 物件）。Facebook 只查詢已獲授權的公開粉絲頁，無全站任意讀取能力。只在後端使用憑證，請勿把密鑰寫進原始碼或網頁。
+排程會分開處理 Google 新聞公開索引與 Meta 授權來源，列出不同的筆數與查詢狀態。公開索引不代表平台發文總量。社群貼文不會直接變成涉案人名單或照片來源。連結可能含來源平台帳號，程式不另存帳號欄位、貼文原文或留言。
+
+- [Threads 關鍵字搜尋](https://developers.facebook.com/documentation/threads/keyword-search)需取得 `threads_basic` 與 `threads_keyword_search` 授權。只有在審查通過後，於 GitHub Actions Secrets 設定 `THREADS_ACCESS_TOKEN`，並將 Variables 中的 `THREADS_PUBLIC_SEARCH_APPROVED` 設為 `true`。未啟用前不發布測試帳號的貼文。關鍵字可能受平台限制而無結果。
+- Facebook 已授權粉絲頁使用 Secret `FACEBOOK_PAGE_TOKENS`，值為以數字粉絲頁 ID 為鍵、該頁讀取權杖為值的 JSON 物件。其他公開粉絲頁需有 [Page Public Content Access](https://developers.facebook.com/documentation/development/features-reference/page-public-content-access) 核准及有效授權，另設 Secret `FACEBOOK_PUBLIC_CONTENT_TOKEN` 與 Variable `FACEBOOK_PUBLIC_PAGE_IDS`，填入以逗號分隔的數字粉絲頁 ID。只查選定頁面，不抓個人動態或私人社團。
+- 排程回查近兩日並依網址合併，保留近 30 個日曆日。每一關鍵字或粉絲頁最多查五頁，查詢達上限會顯示未完整更新。權杖到期或撤銷需更新，請勿將敏感值貼在對話、程式碼、前端或日誌。
 
 ## 人物照片與案件報導
 

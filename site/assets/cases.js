@@ -16,7 +16,7 @@ const savedKey='andu.saved.v1';
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(savedKey)||'{}')||{}}catch{}
 let view='cases',limit=20,records=[],index=[],proof={},photos={},opened=new Set(),newsTime='',newsDown=false;
-let social=[],socialChecked='',courtChecked='',partial=false,missing=false;
+let social=[],socialSources={},courtChecked='',partial=false,missing=false;
 const hash=()=>location.hash.slice(1);
 const external=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+'</a>';
 const host=url=>({'www.judicial.gov.tw':'法院新聞稿','judgment.judicial.gov.tw':'裁判原文','www.cna.com.tw':'中央社','news.pts.org.tw':'公視新聞','www.taisounds.com':'太報'}[new URL(url).hostname]||'來源');
@@ -39,36 +39,49 @@ function dateLabel(r){
 function historyPanel(r){
  const file=photos[r.photo];
  const photo=file?'<a href="reports.html#'+r.photo+'">照片出處與授權</a>':'';
- const events=[...r.events].reverse().map(([date,stage,text,url])=>'<li><time>'+date+'</time><strong>'+esc(stage)+'</strong><p>'+esc(text)+'</p>'+external(url,host(url))+'</li>').join('');
+ const events=trialSteps(r).map(step=>{
+   const detail=step.sources.map(({text,url})=>'<div class="evidence"><p>'+esc(text)+'</p>'+external(url,host(url))+'</div>').join('');
+   return '<li><i>'+stepIcon(step.icon)+'</i><div class="milestone"><strong>'+esc(step.label)+'</strong>'+(step.day?'<time>'+esc(step.day)+'</time>':'')+'</div>'+
+     '<div class="explain">'+(detail||'<p>'+esc(step.note)+'</p>')+'</div></li>';
+ }).join('');
  const leads=[...index,...social].filter(x=>x[5]?.case===r.id&&x[0]>r.date).sort((a,b)=>b[0].localeCompare(a[0]));
- return '<div class="history" id="log-'+r.id+'" '+(opened.has(r.id)?'':'hidden')+'><h2>歷次進度</h2>'+trialFlow(r)+(r.grouped?'<p class="checked">'+r.docCount+' 份裁判 · '+(r.checked?'歷審查核 '+esc(r.checked):'尚待補查歷審')+' · 法院所在地不代表案發地</p>':'')+'<ol>'+events+'</ol>'+
+ return '<div class="history" id="log-'+r.id+'" '+(opened.has(r.id)?'':'hidden')+'><h2>歷次進度</h2>'+(r.grouped?'<p class="checked">'+r.docCount+' 份裁判 · '+(r.checked?'歷審查核 '+esc(r.checked):'尚待補查歷審')+' · 法院所在地不代表案發地</p>':'')+'<ol class="trial" aria-label="個案進度與來源，依日期由早到晚">'+events+'</ol>'+
  (leads.length?'<p class="flag">可能相關的報導或貼文，尚待核對</p>'+leads.slice(0,4).map(x=>external(x[4],x[0]+' '+x[3])).join('　'):'')+
  '<div class="actions"><button data-share="'+r.id+'">複製此案連結</button>'+photo+'<a href="process.html'+(r.id==='school'?'?type=youth':'')+'">審理流程說明</a></div></div>';
 }
+function reviewedPhoto(r){
+ const file=photos[r.photo];
+ const age=Date.now()-Date.parse(proof.checked?.replace(' ','T')+':00+08:00');
+ if(!file||(file.caseId||file.id)!==r.id||!r.events.length||proof.versions?.[file.id]!==file.sha1||!(age<604800000))return null;
+ return {
+   image:'<img alt="'+esc(file.name)+'資料照" src="'+esc(file.photo)+'" referrerpolicy="no-referrer">',
+   credit:'<small class="credit">資料照／'+esc(file.credit)+' · '+esc(file.license)+'</small>'
+ };
+}
 function caseRow(r){
- const file=photos[r.photo],ok=file&&proof.versions?.[r.id]===file.sha1&&Date.now()-Date.parse(proof.checked.replace(' ','T')+':00+08:00')<604800000;
+ const picture=reviewedPhoto(r);
  const show=opened.has(r.id);
  const label=r.grouped&&!r.checked&&r.subtitle?'待補查歷審':r.stage==='該上訴確定'?'限該次上訴':{open:'尚未定讞',final:'裁判已確定',check:'後續待確認'}[r.state];
  const fresh=saved[r.id]&&saved[r.id]<r.date;
  const leads=[index,social].some(list=>list.some(x=>x[5]?.case===r.id&&x[0]>r.date));
  return '<article id="'+r.id+'" class="entry '+r.state+(show?' expanded':'')+'"><div class="row">'+
  '<button class="title" aria-controls="log-'+r.id+'" aria-expanded="'+show+'" data-open="'+r.id+'"><i class="chev"></i>'+
- (ok?'<img alt="'+esc(file.name)+'資料照" src="'+esc(file.photo)+'" referrerpolicy="no-referrer">':'')+
- '<span>'+esc(r.title)+(r.subtitle?'<small class="docket">'+esc(r.subtitle)+'</small>':'')+(ok?'<small class="credit">圖／'+esc(file.credit)+' · '+esc(file.license)+'</small>':'')+
+ (picture?.image||'')+
+ '<span>'+esc(r.title)+(r.subtitle?'<small class="docket">'+esc(r.subtitle)+'</small>':'')+(picture?.credit||'')+
  (leads?'<small class="flag">新線索待核對</small>':fresh?'<small class="flag">有新進度</small>':'')+'</span></button>'+
  '<div class="phase"><span class="stage">'+esc(r.stage)+'</span><small>'+label+'</small></div>'+
  '<p class="brief">'+esc(r.brief)+'</p>'+dateLabel(r)+starButton(r)+'</div>'+historyPanel(r)+'</article>';
 }
 function newsRow([date,city,tags,source,url,meta]){
  if(meta?.confirmed){
-  const r=records.find(item=>item.id===meta.confirmed);
-  return '<article class="entry news '+r.state+' linked"><div class="row"><div class="title"><span>'+external(url,r.title)+'<small>'+esc(source)+' · '+esc(meta.event)+'</small></span></div>'+
+  const r=records.find(item=>item.id===meta.confirmed),picture=reviewedPhoto(r);
+  return '<article class="entry news '+r.state+' linked"><div class="row"><div class="title">'+(picture?.image||'')+'<span>'+external(url,r.title)+'<small>'+esc(source)+' · '+esc(meta.event)+'</small>'+(picture?'<a class="credit" href="reports.html#'+r.photo+'">'+picture.credit+'</a>':'')+'</span></div>'+
    '<div class="phase"><a class="stage" href="#'+r.id+'">'+esc(r.stage)+'</a><small>'+(r.state==='final'?'裁判已確定':r.state==='open'?'尚未定讞':'後續待確認')+'</small></div>'+
    '<div class="brief">'+esc(r.brief)+'<small><a href="#'+r.id+'">查看歷次進度</a></small></div><time class="date">'+date+'</time><span></span></div></article>';
  }
  const possible=records.find(r=>r.id===meta?.case);
  if(view==='social'){
-   return '<article class="entry news"><div class="row"><div class="title"><span>'+external(url,(city||'地區未明')+' · '+tags)+'<small>'+esc(source)+' · 查看公開來源</small></span></div><div class="phase"><span class="stage">尚未核實</span></div><div class="brief">'+(possible?'可能相關　<a href="#'+possible.id+'">'+esc(possible.title)+'</a>':'<a href="./?q='+encodeURIComponent(tags.split(' · ')[0])+'">查詢同類案件</a>')+'</div><time class="date">'+esc(date)+'</time><span></span></div></article>';
+   return '<article class="entry news"><div class="row"><div class="title"><span>'+external(url,(city||'地區未明')+' · '+tags)+'<small>'+esc(source)+(url.startsWith('https://news.google.com/')?' · Google 新聞索引':' · Meta API')+'</small></span></div><div class="phase"><span class="stage">尚未核實</span></div><div class="brief">'+(possible?'可能相關　<a href="#'+possible.id+'">'+esc(possible.title)+'</a>':'<a href="./?q='+encodeURIComponent(tags.split(' · ')[0])+'">查詢同類案件</a>')+'</div><time class="date">'+esc(date)+'</time><span></span></div></article>';
  }
  const clue=meta?.reported||tags.split(' · ').find(t=>['一審','二審','三審','起訴','定讞','上訴','判刑','無罪','宣判'].includes(t));
  return '<article class="entry news"><div class="row"><div class="title"><span>'+external(url,(city||'地區未明')+' · '+tags)+'<small>'+esc(source)+'</small></span></div>'+
@@ -96,10 +109,24 @@ function render(){
  $('last').textContent=leads?'比對案件':isNews?'最近進展或報導線索':'最近進展';
  document.querySelector('.labels span:last-child').textContent=stream?'':'關注';
  const summary=leads?list.length+' 則公開線索':isNews?list.length+' 筆來源 · '+list.filter(x=>x[5]?.confirmed).length+' 筆已對應案件':list.length.toLocaleString('en-US')+' 案 · '+list.filter(r=>r.docCount>=2).length+' 案有歷審串接 · '+list.filter(r=>r.hasNews&&r.docCount).length+' 案有新聞及裁判';
+ const statuses={ok:'API 已查詢',partial:'API 部分更新',unavailable:'API 暫時無法使用',review:'API 待審核',off:'API 未啟用'};
+ const platforms=leads?Object.entries(socialSources).filter(([name])=>!$('platform').value||name===$('platform').value):[];
+ const socialChecked=platforms.map(([name,info])=>name+' '+(info.error?'索引部分失敗':info.checked||'待查')).join(' · ')||'暫時無法讀取社群來源';
  const stamp=view==='saved'?'關注清單儲存在此瀏覽器':leads?socialChecked:isNews?(newsDown?'新聞索引暫時無法載入':'新聞檢查 '+newsTime):'裁判索引 '+courtChecked;
  $('coverage').hidden=!(leads||missing||partial&&!stream);
  $('coverage').className=leads?'':'warn';
- $('coverage').textContent=leads?'Threads 與 Facebook 的公開索引 · 近 30 天。貼文日期不一定是案發日，轉貼可能重複，未核實的內容不列入案件統計。':missing?'部分法院索引未載入，暫時只顯示專題。':'部分法院資料未能更新，保留上次成功查核結果。';
+ $('coverage').textContent=leads?'近 30 天收錄的公開線索。日期是發文日，轉貼可能重複，未核實的貼文不列入案件統計。':missing?'部分法院索引未載入，暫時只顯示專題。':'部分法院資料未能更新，保留上次成功查核結果。';
+ if(leads&&platforms.length){
+   const bar=document.createElement('div');bar.className='sources';
+   for(const [name,info] of platforms){
+     const results=list.filter(row=>row[3]===name);
+     const count=results.filter(row=>!row[4].startsWith('https://news.google.com/')).length;
+     const entry=document.createElement('span');
+     entry.textContent=name+'　Google 新聞索引 '+(results.length-count)+' 則 · '+(statuses[info.api]||statuses.off)+(count||info.api==='ok'?' '+count+' 則':'');
+     bar.append(entry);
+   }
+   $('coverage').prepend(bar);
+ }
  $('stats').innerHTML='<span>'+summary+'</span><span>'+(q||year||state&&!stream||isNews&&$('linkage').value||leads&&$('platform').value?'<button data-reset>清除篩選</button>　':'')+esc(stamp)+'</span>';
  $('items').innerHTML=list.slice(0,limit).map(stream?newsRow:caseRow).join('')||
   '<div class="empty">'+(view==='saved'&&!nums.saved?'點選案件旁的書籤，就能在這裡查看後續消息。':leads?'目前沒有符合條件的社群線索。':isNews?'沒有符合的新聞標籤。':'沒有符合的追蹤案件。')+
@@ -156,7 +183,7 @@ async function load(){
  missing=!db;partial=!!db?.errors;courtChecked=db?.checked||'暫無資料';
  records=db?connectCases(cases,db,courts,saved):cases;
  social=network?.items||[];
- socialChecked=Object.entries(network?.sources||{}).map(([k,v])=>k+' '+(v.error?'部分失敗':v.checked||'待查')).join(' · ')||'暫時無法讀取社群來源';
+ socialSources=network?.sources||{};
  for(const r of records)r.search=[r.title,r.tags,r.stage,r.brief,...r.events.map(x=>x.slice(0,3).join(' '))].join(' ');
  const sources=new Map();
  for(const r of records)for(const [when,stage,desc,url] of r.events){
