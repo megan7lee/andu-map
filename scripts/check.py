@@ -21,4 +21,37 @@ for path in root.rglob('*'):
             if path.suffix=='.html':
                 assert not re.search(r'(href|src)="/',body),path
                 for ref in re.findall(r'(?:href|src)="(assets/[^"]+)"',body):assert (root/ref).exists()
+stories=read('assets/stories.json')
+ids={a['id'] for a in stories}
+assert stories and len(ids)==len(stories)
+for story in stories:
+    assert re.fullmatch('case-[0-9]+',story['id'])
+    assert story['url'].startswith(('https://www.cna.com.tw/news/','https://news.pts.org.tw/article/'))
+    assert story['photo'].startswith(('https://thumb.wikimedia.org/wikipedia/commons/','https://upload.wikimedia.org/wikipedia/commons/'))
+    assert story['commons'].startswith('https://commons.wikimedia.org/wiki/File:')
+    assert story['licenseUrl'].startswith('https://')
+    assert story['credit'] and story['license'] and re.fullmatch('[a-f0-9]{40}',story['sha1'])
+proof=read('data/verification.json')
+assert proof['checked'] and isinstance(proof['versions'],dict)
+seen=set()
+for row in read('data/headlines.json')['items']:
+    key=row[4].split('?')[0]
+    assert key not in seen
+    seen.add(key)
+from datetime import date
+from urllib.parse import urlsplit
+cases=read('assets/cases.json')
+case_ids={c['id'] for c in cases}
+assert len(case_ids)==len(cases) and cases
+for c in cases:
+    assert re.fullmatch('[a-z][a-z0-9-]+',c['id'])
+    assert c['state'] in ['final','open','check']
+    assert not c['photo'] or c['photo'] in ids
+    dates=[date.fromisoformat(e[0]) for e in c['events']]
+    assert dates==sorted(dates) and str(dates[-1])==c['date']
+    for _,_,_,url in c['events']:
+        u=urlsplit(url)
+        assert u.scheme=='https' and u.hostname in {'www.cna.com.tw','news.pts.org.tw','www.taisounds.com','judgment.judicial.gov.tw','www.judicial.gov.tw'}
+for r in read('data/headlines.json')['items']:
+    if len(r)>5:assert r[5].keys()<={'reported','case'} and (not r[5].get('case') or r[5]['case'] in case_ids)
 print('Site data and paths OK')

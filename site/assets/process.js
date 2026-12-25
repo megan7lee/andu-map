@@ -19,7 +19,7 @@ const el=id=>document.getElementById(id),params=new URLSearchParams(location.sea
 let which=params.get('type')==='youth'?1:0;
 const doc=params.get('doc');
 if(doc){el('context').hidden=false;el('context').textContent='所選文書　'+doc.slice(0,130)+'。下方是通用流程，不代表本案進度。'}
-el('back').onclick=()=>{if(document.referrer.startsWith(location.origin+'/'))history.back();else location.href='./'};
+el('back').onclick=()=>{if(document.referrer.startsWith(location.origin+'/'))history.back();else location.href='map.html'};
 function show(i){
  let list=paths[which],s=list[i];
  el('regular').setAttribute('aria-pressed',which===0);el('teen').setAttribute('aria-pressed',which===1);

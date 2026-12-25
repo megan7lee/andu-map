@@ -6,7 +6,7 @@ import courtindex
 
 def main():
     status=u.read('status.json',{})
-    for item in ['news','crime','traffic','youth','court']:
+    for item in ['photos','news','watch','archive','crime','traffic','youth','court']:
         record=status.setdefault(item,{})
         try:
             u.task(item)

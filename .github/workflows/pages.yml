@@ -34,13 +34,17 @@ jobs:
           path: site/data
           key: public-data-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: public-data-v1-
+      - name: Merge checked-in articles with accumulated news
+        run: python3 -B scripts/merge_cache.py
       - name: Refresh public data
         if: github.event_name == 'schedule' || inputs.refresh
         run: python3 -B scripts/refresh.py
       - name: Validate files
         run: |
           python3 -B scripts/check.py
+          node --check site/assets/cases.js
           node --check site/assets/map.js
+          node --check site/assets/reports.js
           node --check site/assets/process.js
       - uses: actions/cache/save@v5
         if: github.event_name == 'schedule' || inputs.refresh
