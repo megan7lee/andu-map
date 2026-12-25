@@ -23,9 +23,13 @@ el('back').onclick=()=>{if(document.referrer.startsWith(location.origin+'/'))his
 function show(i){
  let list=paths[which],s=list[i];
  el('regular').setAttribute('aria-pressed',which===0);el('teen').setAttribute('aria-pressed',which===1);
- el('steps').innerHTML=list.map((x,k)=>'<button aria-pressed="'+(k===i)+'"><span>0'+(k+1)+'</span>'+x[0]+'</button>').join('');
+ const icons=which?['search','branch','court','law','done']:['search','paper','list','court','law','appeal','done'];
+ el('steps').innerHTML=list.map((x,k)=>'<button aria-pressed="'+(k===i)+'" class="'+(k<i?'past':'')+'"><span>'+stepIcon(icons[k])+'</span>'+x[0]+'</button>').join('');
+ el('routes').innerHTML=which?'<span>調查後可不付審理，或依法移送檢察官</span>':'<span>不起訴或緩起訴可在偵查後分流</span><span>發回更審會回到指定法院重新審理</span>';
  [...el('steps').children].forEach((b,k)=>b.onclick=()=>show(k));
- el('card').innerHTML='<small>'+s[1]+'</small><h2>'+s[0]+'</h2><p>'+s[2]+'</p><div class="note">'+s[3]+'</div><h3>'+(s[4].length?'可能的下一步':'流程結束')+'</h3>';
+ const rail=el('steps'),current=rail.children[i];
+ if(rail.scrollWidth>rail.clientWidth)rail.scrollLeft+=current.getBoundingClientRect().left-rail.getBoundingClientRect().left+(current.offsetWidth-rail.clientWidth)/2;
+ el('card').innerHTML='<small>階段 '+(i+1)+' ／ '+list.length+'　'+s[1]+'</small><h2>'+s[0]+'</h2><p>'+s[2]+'</p><div class="note">'+s[3]+'</div><h3>'+(s[4].length?'可能的下一步':'流程結束')+'</h3>';
  for(let [next,text,kind] of s[4].length?s[4]:[[0,'回到第一步']]){
   let b=document.createElement('button');b.textContent=text+' →';b.onclick=()=>{which=kind??which;show(next)};el('card').appendChild(b)
  }

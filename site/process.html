@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>案件審理流程｜案讀</title><link rel="icon" href="data:,"><link rel="stylesheet" href="assets/process.css"><script defer src="assets/process.js"></script></head>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>案件審理流程｜案讀</title><link rel="icon" href="data:,"><link rel="stylesheet" href="assets/process.css"><script defer src="assets/icons.js"></script><script defer src="assets/process.js"></script><link rel="stylesheet" href="assets/visits.css"><script defer src="assets/visits.js"></script></head>
 <body>
-<header><div><a href="./" class="brand">案讀</a><nav><a href="./">案件追蹤</a><a href="map.html">犯罪地圖</a><a href="map.html#traffic">死亡車禍</a><a href="map.html#court">刑事裁判書</a><a href="process.html" aria-current="page">審理流程</a><a href="reports.html" class="pics">人物照片</a></nav></div></header>
+<header><div><a href="./" class="brand">案讀</a><div class="visits" aria-label="全站瀏覽人次"><span>今日瀏覽<strong data-today>—</strong></span><span>累計瀏覽<strong data-total>—</strong></span></div><nav><a href="./">案件追蹤</a><a href="map.html">犯罪地圖</a><a href="map.html#traffic">死亡車禍</a><a href="map.html#court">刑事裁判書</a><a href="process.html" aria-current="page">審理流程</a><a href="reports.html" class="pics">人物照片</a></nav></div></header>
 <main><div class="intro"><div><small>台灣司法程序指南</small><h1>案件審理流程</h1></div><button id="back">← 返回地圖</button></div>
 <p class="lead">從下方選擇程序與階段，查看可能的下一步。個案是否確定，仍要核對裁判書和後續程序。</p>
 <div id="context" hidden></div>
 <div class="switch"><button id="regular">一般刑事案件</button><button id="teen">少年事件</button></div>
-<div class="layout"><div id="steps" aria-label="常見程序階段"></div><section id="card" aria-live="polite"></section></div>
+<div class="layout"><div id="steps" aria-label="常見程序階段"></div><div id="routes"></div><section id="card" aria-live="polite"></section></div>
 <h2>如何看懂裁判書</h2>
 <div class="questions">
 <details><summary>報導寫「羈押」或「延押」，表示已判刑嗎？</summary><p>羈押是限制人身自由的強制處分。審查羈押的裁定不會決定被告有沒有罪。</p></details>
