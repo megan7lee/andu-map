@@ -18,9 +18,9 @@
 
 排程會分開處理 Google 新聞公開索引與 Meta 授權來源，列出不同的筆數與查詢狀態。公開索引不代表平台發文總量。社群貼文不會直接變成涉案人名單或照片來源。連結可能含來源平台帳號，程式不另存帳號欄位、貼文原文或留言。
 
-- [Threads 關鍵字搜尋](https://developers.facebook.com/documentation/threads/keyword-search)需取得 `threads_basic` 與 `threads_keyword_search` 授權。只有在審查通過後，於 GitHub Actions Secrets 設定 `THREADS_ACCESS_TOKEN`，並將 Variables 中的 `THREADS_PUBLIC_SEARCH_APPROVED` 設為 `true`。未啟用前不發布測試帳號的貼文。關鍵字可能受平台限制而無結果。
+- Threads 僅使用 Google 新聞已索引的連結。[Meta 權限用途](https://developers.facebook.com/documentation/development/permissions#threads_keyword_search)將關鍵字搜尋限於商務應用的社群管理，未開放本站這類面向一般讀者的用途。排程不接收 Threads 權杖，不將測試資料發布到網站。
 - Facebook 已授權粉絲頁使用 Secret `FACEBOOK_PAGE_TOKENS`，值為以數字粉絲頁 ID 為鍵、該頁讀取權杖為值的 JSON 物件。其他公開粉絲頁需有 [Page Public Content Access](https://developers.facebook.com/documentation/development/features-reference/page-public-content-access) 核准及有效授權，另設 Secret `FACEBOOK_PUBLIC_CONTENT_TOKEN` 與 Variable `FACEBOOK_PUBLIC_PAGE_IDS`，填入以逗號分隔的數字粉絲頁 ID。只查選定頁面，不抓個人動態或私人社團。
-- 排程回查近兩日並依網址合併，保留近 30 個日曆日。每一關鍵字或粉絲頁最多查五頁，查詢達上限會顯示未完整更新。權杖到期或撤銷需更新，請勿將敏感值貼在對話、程式碼、前端或日誌。
+- 排程回查近兩日並依網址合併，保留近 30 個日曆日。每一授權粉絲頁最多查五頁，查詢達上限會顯示未完整更新。權杖到期或撤銷需更新，請勿將敏感值貼在對話、程式碼、前端或日誌。
 
 ## 人物照片與案件報導
 

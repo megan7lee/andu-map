@@ -374,7 +374,7 @@ function state(){
  $('archive-info').textContent=' 目前共 '+fmt(news.items.length)+' 篇。'+(a?'最近補查 '+a.year+' 年的'+a.region.split(' OR ').join('、')+'。':'');
  const bad=keys.some(k=>!status[k]?.ok||status[k].error);
  $('state').textContent=bad?'查核狀態':'來源與更新';$('info').querySelector('i').style.background=bad?'#e07834':'#18a478';
- $('status').innerHTML=keys.map((k,i)=>'<div class="meta"><span>'+['警政署犯罪','A1 死亡車禍','司法院首頁','近期新聞','未成年統計','歷年新聞','照片來源','案件後續報導','社群公開索引','法院歷審索引'][i]+'</span><small>'+(status[k]?.error?'更新失敗 · ':'')+esc(status[k]?.ok||'等待更新')+'</small></div>').join('')
+ $('status').innerHTML=keys.map((k,i)=>'<div class="meta"><span>'+['警政署犯罪','A1 死亡車禍','司法院首頁','近期新聞','未成年統計','歷年新聞','照片來源','案件後續報導','社群公開索引','法院歷審索引'][i]+'</span><small>'+(status[k]?.error?(k==='social'?'部分未更新 · 上次完整查詢 ':'更新失敗 · 上次成功 '):'')+esc(status[k]?.ok||'等待更新')+'</small></div>').join('')
 }
 $('info').onclick=()=>$('about').showModal();$('close').onclick=()=>$('about').close();
 let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{map.invalidateSize();area?fit(area):full();paint()},160)});

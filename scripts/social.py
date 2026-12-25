@@ -168,6 +168,7 @@ def merge(*sources):
             if info.get('attempt',info.get('checked',''))>=status.get(label,{}).get('attempt',status.get(label,{}).get('checked','')):
                 status[label]=info.copy()
         for row in source.get('items',[]):
+            if row[3]=='Threads' and not row[4].startswith('https://news.google.com/rss/articles/'):continue
             if cutoff<=row[0]<=str(judicial.now().date()) and allowed(row[3],row[4]):
                 by_url[row[4].split('?')[0]]=row
     items=sorted(by_url.values(),key=lambda x:(x[0],x[3],x[4]),reverse=True)
@@ -193,7 +194,12 @@ def refresh(first=False):
             time.sleep(2)
         status.update(error=bool(failures),attempt=judicial.stamp())
         if not failures:status['checked']=status['attempt']
-        previous['items'].extend(direct(label,status))
+        # This public consumer site is outside the business-use scope of
+        # threads_keyword_search. Keep its API test client out of publication.
+        if label=='Facebook':
+            previous['items'].extend(direct(label,status))
+        else:
+            status['api']='off'
         if failures or status['api'] in ('partial','unavailable'):error=True
     u.save('social.json',merge(previous))
     if error:raise Partial('one or more social feeds incomplete')

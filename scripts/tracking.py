@@ -165,7 +165,11 @@ def merge(current,base):
     for k,items in base['press'].items():
         for row in items:press_add(current,k,row)
     for k,v in base['queried'].items():current['queried'].setdefault(k,v)
-    if base.get('checked','')>current.get('checked',''):current['checked']=base['checked']
+    if base.get('checked','')>current.get('checked',''):
+        current['checked']=base['checked']
+        current['errors']=base.get('errors',0)
+        current['work'].update(base['work'])
+        current['pressChecked']=max(base.get('pressChecked',''),current.get('pressChecked',''))
     for k,v in base['work'].items():current['work'].setdefault(k,v)
     return current
 
@@ -178,7 +182,7 @@ def update_history(db,code):
             h['outcome']=outcome(latest)
     db['checks'][code]=h
 
-def refresh():
+def refresh(budget=950):
     db=u.read('registry.json',empty())
     state=db['work']
     today=judicial.now().date()
@@ -257,7 +261,7 @@ def refresh():
     for n in range(max(len(related),(len(others)+2)//3)):
         queue.extend(related[n:n+1]+others[n*3:n*3+3])
     for n,g in enumerate(queue):
-        if time.monotonic()-started>950 or failures>=7:break
+        if time.monotonic()-started>budget or failures>=7:break
         code=g['codes'][-1]
         attempt(lambda:update_history(db,code))
         if n%50==0:u.save('registry.json',db)

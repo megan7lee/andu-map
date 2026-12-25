@@ -73,6 +73,7 @@ for g in snap['items']:
         assert g['outcome']=='上訴駁回' and g['codes'][-1].startswith('TPSM,')
 for row in read('data/social.json')['items']:
     assert social.allowed(row[3],row[4])
+    if row[3]=='Threads':assert row[4].startswith('https://news.google.com/rss/articles/')
     assert len(row)==6 and row[5].keys()<={'case','reported'}
     assert row[2] and all(t in social.TOPICS for t in row[2].split(' · '))
 print('Site data and paths OK')

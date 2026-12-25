@@ -104,9 +104,19 @@ class Tracking(unittest.TestCase):
         import datetime
         now=t.judicial.now().date()
         def index(age):
-            return [str(now-datetime.timedelta(days=age)),'','詐騙','Threads','https://www.threads.com/@test/post/X'+str(age),{}]
+            return [str(now-datetime.timedelta(days=age)),'','詐騙','Facebook','https://www.facebook.com/test/posts/X'+str(age),{}]
         combined=social.merge({'items':[index(0),index(30)]},{'items':[index(0),index(29)]})
         self.assertEqual(combined['items'],[index(0),index(29)])
+        direct=[str(now),'','詐騙','Threads','https://www.threads.com/@test/post/X',{}]
+        self.assertFalse(social.merge({'items':[direct]})['items'])
+    def test_newer_court_recovery(self):
+        old=t.empty()
+        old.update(checked='2026-12-25 11:00',errors=7)
+        new=t.empty()
+        new.update(checked='2026-12-25 12:00',errors=0,work={'year':2002})
+        recovered=t.merge(old,new)
+        self.assertEqual(recovered['errors'],0)
+        self.assertEqual(recovered['work']['year'],2002)
     def test_external_key(self):
         self.assertEqual(t.jid(t.link(self.c)),self.c)
         self.assertFalse(t.jid('https://example.org/?id=invalid'))

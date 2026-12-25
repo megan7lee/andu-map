@@ -111,7 +111,7 @@ function render(){
  const summary=leads?list.length+' 則公開線索':isNews?list.length+' 筆來源 · '+list.filter(x=>x[5]?.confirmed).length+' 筆已對應案件':list.length.toLocaleString('en-US')+' 案 · '+list.filter(r=>r.docCount>=2).length+' 案有歷審串接 · '+list.filter(r=>r.hasNews&&r.docCount).length+' 案有新聞及裁判';
  const statuses={ok:'API 已查詢',partial:'API 部分更新',unavailable:'API 暫時無法使用',review:'API 待審核',off:'API 未啟用'};
  const platforms=leads?Object.entries(socialSources).filter(([name])=>!$('platform').value||name===$('platform').value):[];
- const socialChecked=platforms.map(([name,info])=>name+' '+(info.error?'索引部分失敗':info.checked||'待查')).join(' · ')||'暫時無法讀取社群來源';
+ const socialChecked=platforms.map(([name,info])=>name+' '+(info.error?'索引部分失敗 '+(info.attempt||''):info.checked||'待查')).join(' · ')||'暫時無法讀取社群來源';
  const stamp=view==='saved'?'關注清單儲存在此瀏覽器':leads?socialChecked:isNews?(newsDown?'新聞索引暫時無法載入':'新聞檢查 '+newsTime):'裁判索引 '+courtChecked;
  $('coverage').hidden=!(leads||missing||partial&&!stream);
  $('coverage').className=leads?'':'warn';
